@@ -96,3 +96,4 @@ chrome_print(
   input = here::here("output", "table_2.html"),
   output = here::here("output", "table_2.pdf")
 )
+
