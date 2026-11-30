@@ -124,7 +124,8 @@ data = data.frame(
 # print table and save as pdf
 data |>
   gt() |>
-  cols_label(ci_lower_basic = "Lower Limit (Basic)",
+  cols_label(median_difference = "Median Difference",
+            ci_lower_basic = "Lower Limit (Basic)",
              ci_upper_basic = "Upper Limit (Basic)",
              ci_lower_percent = "Lower Limit (Percent)",
              ci_upper_percent = "Upper Limit (Percent)",
