@@ -5,6 +5,7 @@ library(texreg)
 library(modelsummary)
 library(pagedown)
 library(boot)
+library(gt)
 
 
 ##############Load in final_data file
@@ -35,11 +36,8 @@ data2017 |>
   group_by(armed_conflict) |>
   summarise(n = n(),
             median.maternal_mortality = median(maternal_mortality, na.rm = T))
-
-###############difference in medians for maternal mortality
 obs.med.diff <- median(data2017[data2017$armed_conflict == 1,]$maternal_mortality, na.rm = T) -
   median(data2017[data2017$armed_conflict == 0,]$maternal_mortality, na.rm = f)
-obs.med.diff
 
 
 ###################bootstrapping for matmort
@@ -54,7 +52,7 @@ get_median_diff <- function(data, indices) {
 bootout <- boot(data2017, statistic = get_median_diff, strata = data2017$armed_conflict, R = 1000) #strata= --> allows fot resampling WITHIN each straa
 names(bootout)
 sd(bootout$t)#bootstrap SD estimate
-bootout #126.5 11.6835    64.04347
+bootout#126.5 11.6835    64.04347
 head(bootout$t)
 
 
@@ -91,7 +89,42 @@ bootout_under5 <- boot(data2017U,
 
 ###############Calculate 95% CIs
 #for maternal mortality
-boot.ci(boot.out = bootout, conf = 0.95, type = c("basic", "perc", "bca"))
-boot.ci(boot.out = bootout_infant, conf = 0.95, type = c("basic", "perc", "bca"))
-boot.ci(boot.out = bootout_neonatal, conf = 0.95, type = c("basic", "perc", "bca"))
-boot.ci(boot.out = bootout_under5, conf = 0.95, type = c("basic", "perc", "bca"))
+matmor_ci<-boot.ci(boot.out = bootout, conf = 0.95, type = c("basic", "perc", "bca"))
+infantmor_ci <-boot.ci(boot.out = bootout_infant, conf = 0.95, type = c("basic", "perc", "bca"))
+neonatalmor_ci <-boot.ci(boot.out = bootout_neonatal, conf = 0.95, type = c("basic", "perc", "bca"))
+under5mor_ci <- boot.ci(boot.out = bootout_under5, conf = 0.95, type = c("basic", "perc", "bca"))
+
+matmor_ci
+############Put results into a table
+#save outputs as R objects to use later
+save(
+  matmor_ci, infantmor_ci, neonatalmor_ci, under5mor_ci,
+  file = here("output", "table_3_boot.RData")
+)
+
+
+# Create a simple data frame
+data = data.frame(
+  Statistic = c("Maternal Mortality", "Infant Mortality", "Neonatal Mortality", "Under 5 mortlaity"),
+  median_difference= c(matmor_ci$t0, infantmor_ci$t0, neonatalmor_ci$t0, under5mor_ci$t0),
+
+  'ci  lower basic' = c(matmor_ci$basic[,4], infantmor_ci$basic[,4], neonatalmor_ci$basic[,4], under5mor_ci$basic[,4]),
+  ci_upper_basic = c(matmor_ci$basic[,5], infantmor_ci$basic[,5], neonatalmor_ci$basic[,5], under5mor_ci$basic[,5]),
+ 
+  ci_lower_percent = c(matmor_ci$percent[,4], infantmor_ci$percent[,4], neonatalmor_ci$percent[,4], under5mor_ci$percent[,4]),
+  ci_upper_percent = c(matmor_ci$percent[,5], infantmor_ci$percent[,5], neonatalmor_ci$percent[,5], under5mor_ci$percent[,5]),
+ 
+  ci_lower_bca = c(matmor_ci$bca[,4], infantmor_ci$bca[,4], neonatalmor_ci$bca[,4], under5mor_ci$bca[,4]),
+  ci_upper_bca = c(matmor_ci$bca[,5], infantmor_ci$bca[,5], neonatalmor_ci$bca[,5], under5mor_ci$bca[,5]),
+
+   check.names = FALSE
+
+)
+# print
+data |>
+  gt() |>
+  tab_caption(caption = md("**Table 3:** 95% CIs of Difference of Medians "))|> 
+  tab_source_note(
+   source_note = "Note: Data shown is th 95% bootstrap confidence intervals for the differences in medians of the armed conflict variable compared to maternal mortality, infant mortality, under-5 mortality, and neonatal mortality by armed conflict using 2017 data from Jawad et. al. Basic bootstrap CIs, percentile bootstrap CIs, Bias-corrected and accelerated (BCa) bootstrap CIs are shown."
+  )|>
+  gtsave("output/table_3.pdf")
