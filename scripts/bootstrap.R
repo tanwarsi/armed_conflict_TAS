@@ -108,7 +108,7 @@ data = data.frame(
   Statistic = c("Maternal Mortality", "Infant Mortality", "Neonatal Mortality", "Under 5 mortlaity"),
   median_difference= c(matmor_ci$t0, infantmor_ci$t0, neonatalmor_ci$t0, under5mor_ci$t0),
 
-  'ci  lower basic' = c(matmor_ci$basic[,4], infantmor_ci$basic[,4], neonatalmor_ci$basic[,4], under5mor_ci$basic[,4]),
+  ci_lower_basic = c(matmor_ci$basic[,4], infantmor_ci$basic[,4], neonatalmor_ci$basic[,4], under5mor_ci$basic[,4]),
   ci_upper_basic = c(matmor_ci$basic[,5], infantmor_ci$basic[,5], neonatalmor_ci$basic[,5], under5mor_ci$basic[,5]),
  
   ci_lower_percent = c(matmor_ci$percent[,4], infantmor_ci$percent[,4], neonatalmor_ci$percent[,4], under5mor_ci$percent[,4]),
@@ -120,11 +120,26 @@ data = data.frame(
    check.names = FALSE
 
 )
-# print
+
+# print table and save as pdf
 data |>
   gt() |>
+  cols_label(ci_lower_basic = "Lower Limit (Basic)",
+             ci_upper_basic = "Upper Limit (Basic)",
+             ci_lower_percent = "Lower Limit (Percent)",
+             ci_upper_percent = "Upper Limit (Percent)",
+             ci_lower_bca = "Lower Limit (BCa)",
+             ci_upper_bca = "Lower Limit (BCa)") |>
   tab_caption(caption = md("**Table 3:** 95% CIs of Difference of Medians "))|> 
   tab_source_note(
    source_note = "Note: Data shown is th 95% bootstrap confidence intervals for the differences in medians of the armed conflict variable compared to maternal mortality, infant mortality, under-5 mortality, and neonatal mortality by armed conflict using 2017 data from Jawad et. al. Basic bootstrap CIs, percentile bootstrap CIs, Bias-corrected and accelerated (BCa) bootstrap CIs are shown."
   )|>
-  gtsave("output/table_3.pdf")
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 2
+  )|>
+  gt::tab_options(table.width = gt::pct(100)) |>
+  gt::cols_width(gt::everything() ~ gt::px(120)) |>
+  gtsave(
+  "output/table_3.pdf",
+)
